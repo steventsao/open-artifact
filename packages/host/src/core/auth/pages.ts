@@ -68,6 +68,8 @@ export interface PageOptions {
   scripts?: readonly string[];
   /** More headers (`Set-Cookie`, `Retry-After`…). */
   headers?: HeadersInit;
+  /** More `<head>` markup, such as a link preview's `<meta>` tags; the caller escapes what it puts in. */
+  head?: string;
 }
 
 /** A complete page with the host's security headers. */
@@ -85,7 +87,7 @@ export async function htmlPage(options: PageOptions): Promise<Response> {
   ].join('; ');
   const html =
     `<!doctype html><html lang="${options.lang === 'zh' ? 'zh' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
-    `<meta name="referrer" content="same-origin"><title>${escapeHtml(options.title)}</title><style>${PAGE_CSS}</style></head>` +
+    `<meta name="referrer" content="same-origin"><title>${escapeHtml(options.title)}</title>${options.head ?? ''}<style>${PAGE_CSS}</style></head>` +
     `<body><main>${options.body}</main>${scripts.map((s) => `<script>${s}</script>`).join('')}</body></html>`;
   const headers = new Headers(options.headers);
   headers.set('content-type', 'text/html; charset=utf-8');

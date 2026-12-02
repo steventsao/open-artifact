@@ -19,6 +19,7 @@ import { fetchSite, httpError, isTopLevelNavigation, json, readJson, serializeCo
 import type { ArtifactRow, GrantRecord, GrantSubjectKind, LinkRecord, Principal, UserRecord } from '../types.ts';
 import type { ShareChanges } from '@open-artifact/host-plugin';
 import { emitEvent, eventBase, guards } from '../plugins/hooks.ts';
+import { previewDescription, previewTags } from './link-preview.ts';
 import type { AppCtx } from './services.ts';
 import { personOf, reach } from './views.ts';
 
@@ -492,6 +493,13 @@ export function linkRoutes(router: Router<AppCtx>): void {
     const { link, artifact } = found;
     const to = destinationOf(request, artifact);
     const role = capRole(link.role, ctx.config.linkMaxRole);
+    // The join page already names the artifact to whoever holds a working link: its preview says the same, of this
+    // address (the artifact's own address would send a crawler to sign in).
+    const head = previewTags({
+      title: artifact.title,
+      description: previewDescription(ctx.typeInfo(artifact.type)?.title ?? artifact.type),
+      url: linkUrl(ctx, ctx.params.token ?? ''),
+    });
     const auth = await authenticate(request, ctx, { artifactId: artifact.id });
     const person = personOf(auth.principal);
 
@@ -506,6 +514,7 @@ export function linkRoutes(router: Router<AppCtx>): void {
           return htmlPage({
             title: artifact.title,
             lang,
+            head,
             body:
               `<h1>${escapeHtml(artifact.title)}</h1><p>${escapeHtml(w.invited(w.roles[role]))}</p>` +
               `<p>${escapeHtml(w.confirm(person.name))}</p><form method="post"><button type="submit">${escapeHtml(w.open)}</button></form>`,
@@ -529,6 +538,7 @@ export function linkRoutes(router: Router<AppCtx>): void {
       return htmlPage({
         title: artifact.title,
         lang,
+        head,
         body:
           `<h1>${escapeHtml(artifact.title)}</h1><p>${escapeHtml(w.invited(w.roles[role]))}</p>` +
           `<form method="post"><label for="n">${escapeHtml(w.yourName)}</label>` +
