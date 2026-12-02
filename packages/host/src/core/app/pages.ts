@@ -11,6 +11,7 @@ import { redirect } from '../auth/flow.ts';
 import { SIGN_IN_PATH, SIGN_OUT_PATH } from '../auth/routes.ts';
 import type { Router } from '../http.ts';
 import type { Principal } from '../types.ts';
+import { previewDescription, withLinkPreview } from './link-preview.ts';
 import { builtPage, inlineBoot } from './security.ts';
 import type { AppCtx } from './services.ts';
 import { CHECK_FAILED_SENTENCE, homeBoot, live, personOf, shellBoot, visit } from './views.ts';
@@ -107,7 +108,8 @@ export function pageRoutes(router: Router<AppCtx>): void {
       return noAccessPage(request, seen.principal, path, { checkFailed: seen.checkFailed !== null });
     }
     const boot = await shellBoot(ctx, access.artifact, access.principal, access.role);
-    const html = inlineBoot(await ctx.shellHtml(), SHELL_BOOT_PLACEHOLDER, boot);
+    const preview = { title: boot.title, description: previewDescription(boot.typeTitle), url: boot.url };
+    const html = withLinkPreview(inlineBoot(await ctx.shellHtml(), SHELL_BOOT_PLACEHOLDER, boot), preview);
     return builtPage(html, ctx.config, id, { headers: seen.auth.setCookie ? { 'set-cookie': seen.auth.setCookie } : {} });
   });
 }
